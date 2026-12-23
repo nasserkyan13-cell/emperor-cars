@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>إمبراطور السيارات</title>
+<style>
+body{margin:0;background:#111;color:#fff;font-family:Arial;overflow:hidden;touch-action:none}
+canvas{display:block;width:100vw;height:100vh;background:#3a7d44}
+#gear{position:fixed;right:12px;bottom:90px;background:#222;border:3px solid #888;border-radius:18px;padding:8px;text-align:center}
+#gear button{display:block;width:58px;height:48px;margin:5px;font-size:24px;font-weight:bold;border-radius:12px;border:0;background:#444;color:#fff}
+#gear button.on{background:#c9a227;color:#000}
+.pedal{position:fixed;bottom:14px;width:86px;height:120px;border-radius:16px;border:0;font-size:19px;font-weight:bold;color:#fff}
+#gas{left:118px;background:#187a2e}
+#brake{left:18px;background:#a41616}
+#wheel{position:fixed;left:18px;bottom:150px;width:128px;height:128px;border:14px solid #222;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 4px #777}
+#wheel:before{content:"";position:absolute;left:8px;right:8px;top:56px;height:14px;background:#222}
+#cam,#guards,#shoot{position:fixed;top:10px;font-size:19px;padding:12px;border-radius:14px;border:0}
+#cam{right:10px}#guards{right:130px}#shoot{right:285px}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<button id="cam">📷 كاميرا</button>
+<button id="guards">🛡️ نزّل الحراس</button>
+<button id="shoot">🔫 طخ بالجو ∞</button>
+<div id="wheel"></div>
+<button class="pedal" id="brake">فرامل</button>
+<button class="pedal" id="gas">بنزين</button>
+<div id="gear">
+<button data-g="P" class="on">P</button>
+<button data-g="R">R</button>
+<button data-g="N">N</button>
+<button data-g="D">D</button>
+</div>
+<script>
+let x=480,y=300,a=0,v=0,gear='P',cam=0,out=false,flash=0,steer=0;
+const c=document.getElementById('c'),g=c.getContext('2d');let k={};
+function hold(id,key){let e=document.getElementById(id);e.ontouchstart=e.onmousedown=ev=>{ev.preventDefault();k[key]=1};e.ontouchend=e.onmouseup=()=>k[key]=0}
+hold('gas','g');hold('brake','b');
+document.querySelectorAll('#gear button').forEach(b=>b.onclick=()=>{gear=b.dataset.g;document.querySelectorAll('#gear button').forEach(z=>z.classList.remove('on'));b.classList.add('on')});
+let wheel=document.getElementById('wheel'),drag=false;
+wheel.ontouchstart=wheel.onmousedown=()=>drag=true;
+addEventListener('touchend',()=>{drag=false;steer=0});addEventListener('mouseup',()=>{drag=false;steer=0});
+wheel.ontouchmove=wheel.onmousemove=e=>{if(!drag)return;let r=wheel.getBoundingClientRect(),t=e.touches?e.touches[0]:e;steer=Math.max(-1,Math.min(1,(t.clientX-(r.left+r.width/2))/55));wheel.style.transform='rotate('+(steer*70)+'deg)'};
+document.getElementById('cam').onclick=()=>cam=1-cam;
+document.getElementById('guards').onclick=()=>out=!out;
+document.getElementById('shoot').onclick=()=>flash=12;
+function car(px,py,ang,plate){g.save();g.translate(px,py);g.rotate(ang);g.fillStyle='#000';g.fillRect(-28,-55,56,110);g.fillStyle='#222';g.fillRect(-22,-30,44,45);g.fillStyle='#fff';g.fillRect(-24,42,48,14);g.fillStyle='#000';g.font='9px Arial';g.textAlign='center';g.fillText(plate,0,53);g.restore()}
+function loop(){
+if(gear=='P'||gear=='N')v*=.94;
+if(k.g&&gear=='D')v=Math.min(v+.12,6);
+if(k.g&&gear=='R')v=Math.max(v-.08,-2.5);
+if(k.b)v*=.82;
+a+=steer*.035*(v/3);
+x+=Math.sin(a)*v;y-=Math.cos(a)*v;
+x=Math.max(40,Math.min(920,x));y=Math.max(60,Math.min(480,y));
+g.fillStyle='#3a7d44';g.fillRect(0,0,960,540);
+g.fillStyle='#444';g.fillRect(0,190,960,210);
+g.fillStyle='#fff';for(let i=0;i<960;i+=60)g.fillRect(i,290,35,6);
+g.fillStyle='#f5deb3';g.fillRect(60,25,190,120);
+g.fillStyle='#8b0000';g.beginPath();g.moveTo(50,30);g.lineTo(155,-5);g.lineTo(260,30);g.fill();
+g.fillStyle='#000';g.font='24px Arial';g.fillText('🏠 فيلا الإمبراطور',72,92);
+if(cam==0){
+car(x,y+78,a,'الحراس');car(x,y,a,'إمبراطور السيارات');
+if(out){g.fillStyle='#001f4d';for(let i=0;i<4;i++){g.beginPath();g.arc(x-62+i*42,y+38,14,0,7);g.fill()}}
+}else{
+g.fillStyle='#87ceeb';g.fillRect(0,0,960,230);
+g.fillStyle='#444';g.beginPath();g.moveTo(300,540);g.lineTo(445,230);g.lineTo(515,230);g.lineTo(660,540);g.fill();
+g.fillStyle='#111';g.fillRect(0,405,960,135);
+g.fillStyle='#000';g.fillRect(375,22,210,62);g.strokeStyle='#ccc';g.strokeRect(375,22,210,62);
+car(480,76,0,'الحراس');
+g.fillStyle='#fff';g.font='19px Arial';g.fillText('المراية: الحراس وراك',390,108);
+}
+g.fillStyle='#fff';g.font='bold 28px Arial';g.fillText(gear+'  '+Math.abs(Math.round(v*18))+' كم/س',25,42);
+if(flash>0){g.font='52px Arial';g.fillText('✨💥✨',425,95);flash--}
+requestAnimationFrame(loop)}
+loop();
+</script>
+</body>
+</html>
+```
